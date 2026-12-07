@@ -36,6 +36,3 @@ I designed the concept, the pixel-art look, and the feature set, and built the p
 3. Log in from the start page, then open the diary.
 ## Author
 Aishwarya, Class 11 student, Chennai
-## What I would improve next
-- A real backend with secure accounts
--
