@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+        // Only logged-in users can see the journal: otherwise go to the login card
+        const currentUser = localStorage.getItem("diary-current-user");
+        if (!currentUser) location.replace("sakuraa.html#login");
+    </script>
+    <title>Your digital diary</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap" rel="stylesheet">
+    <style>
+    /* Same palette and pixel borders as the pixelsakura page */
+    :root {
+        --paper: #f6a7d6;
+        --white: #ffffff;
+        --pink-50: #fff0f7;
+        --pink-100: #ffd9e9;
+        --pink-300: #f59ac0;
+        --pink-500: #e85b98;
+        --pink-700: #d63d7d;
+        --lavender: #c8b9f2;
+        --ink: #6d3150;
+        --pixel-border: 3px solid var(--pink-700);
+        --pixel-shadow: 4px 4px 0 var(--pink-700);
+        --pixel-shadow-small: 2px 2px 0 var(--ink);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--ink);
+        font-family: "Courier New", monospace;
+        background:
+            linear-gradient(135deg, rgba(250, 246, 248, 0.7) 1px, transparent 1px),
+            var(--paper);
+        background-size: 8px 8px;
+    }
+
+    .top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 20px 20px 0;
+    }
+
+    .logged-in-as {
+        margin-left: auto;
+        overflow-wrap: anywhere;
+    }
+
+    .back-link {
+        display: inline-block;
+        padding: 6px 9px;
+        color: var(--pink-700);
+        background: var(--pink-100);
+        border: 2px solid var(--pink-700);
+        box-shadow: 2px 2px 0 var(--pink-700);
+        text-decoration: none;
+        font-weight: bold;
+    }
+
+    .back-link:hover {
+        color: var(--white);
+        background: var(--pink-500);
+    }
+
+    .back-link:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+    }
+
+    .dashboard {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: minmax(120px, auto);
+        gap: 20px;
+        padding: 20px;
+        grid-template-areas:
+            "header header stats sidebar"
+            "main   main   chart sidebar"
+            "main   main   feed  feed"
+            "saved  saved  saved saved";
+    }
+
+    /* Each widget is a small pixel "window" with a title bar */
+    .widget {
+        padding: 16px;
+        color: var(--ink);
+        background: var(--pink-100);
+        border: var(--pixel-border);
+        border-radius: 0;
+        box-shadow: var(--pixel-shadow);
+    }
+
+    .widget h3 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: -16px -16px 16px;
+        padding: 8px 12px;
+        color: var(--white);
+        background: var(--pink-500);
+        border-bottom: var(--pixel-border);
+        font-size: 1.1rem;
+        letter-spacing: 1px;
+    }
+
+    /* Three little pixel squares on the right of each title bar */
+    .widget h3::after {
+        content: "";
+        flex: 0 0 8px;
+        width: 8px;
+        height: 8px;
+        margin-right: 28px;
+        background: var(--pink-100);
+        box-shadow: 14px 0 0 var(--pink-100), 28px 0 0 var(--pink-100);
+    }
+
+    .w-header  { grid-area: header; }
+    .w-stats   { grid-area: stats; }
+    .w-sidebar { grid-area: sidebar; }
+    .w-main    { grid-area: main; min-height: 250px; }
+    .w-chart   { grid-area: chart; }
+    .w-feed    { grid-area: feed; }
+    .w-saved   { grid-area: saved; }
+
+    label {
+        display: inline-block;
+        margin-bottom: 6px;
+    }
+
+    input:not([type="checkbox"]):not([type="file"]),
+    textarea {
+        width: 100%;
+        padding: 10px;
+        color: var(--ink);
+        background: var(--pink-50);
+        border: 2px solid var(--pink-700);
+        border-radius: 0;
+        font: inherit;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+        color: #8a5470;
+        opacity: 1;
+    }
+
+    textarea {
+        resize: vertical;
+    }
+
+    input:focus-visible,
+    textarea:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    /* Forms: field(s) and the button sit together */
+    .widget form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .widget form label {
+        flex: 0 0 100%;
+        margin: 0;
+    }
+
+    .widget form input {
+        flex: 1 1 140px;
+        min-width: 0;
+        width: auto;
+    }
+
+    /* Buttons: same press effect as the pixelsakura page */
+    button,
+    .photo-button {
+        display: inline-block;
+        padding: 9px 13px;
+        color: var(--white);
+        background: var(--pink-700);
+        border: 3px solid var(--ink);
+        border-radius: 0;
+        box-shadow: var(--pixel-shadow-small);
+        font: inherit;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    button:hover,
+    .photo-button:hover {
+        background: var(--ink);
+        transform: translate(2px, 2px);
+        box-shadow: none;
+    }
+
+    button:focus-visible,
+    .photo-button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+    }
+
+    #next-quote {
+        margin-top: 12px;
+    }
+
+    /* To-do list */
+    #todo-list {
+        width: 100%;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    #todo-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 8px 0;
+    }
+
+    #todo-list li label {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    #todo-list input[type="checkbox"] {
+        appearance: none;
+        flex: 0 0 22px;
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        display: grid;
+        place-content: center;
+        background: var(--white);
+        border: 3px solid var(--pink-700);
+        border-radius: 0;
+        cursor: pointer;
+    }
+
+    #todo-list input[type="checkbox"]:checked {
+        background: var(--pink-700);
+    }
+
+    #todo-list input[type="checkbox"]:checked::after {
+        content: "\2713";
+        color: var(--white);
+        font-size: 14px;
+        font-weight: bold;
+        line-height: 1;
+    }
+
+    #todo-list input[type="checkbox"]:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+    }
+
+    #todo-list input[type="checkbox"]:checked + span {
+        color: #7d5a6c;
+        text-decoration: line-through;
+    }
+
+    .delete-task {
+        padding: 0 8px;
+        color: var(--pink-700);
+        background: transparent;
+        border: 2px solid transparent;
+        box-shadow: none;
+        font-size: 22px;
+        line-height: 1.2;
+    }
+
+    .delete-task:hover {
+        color: var(--white);
+        background: var(--pink-700);
+        border-color: var(--pink-700);
+        transform: none;
+    }
+
+    /* Photodump */
+    .photo-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 4px;
+    }
+
+    .photo-controls label.photo-button {
+        margin-bottom: 0;
+    }
+
+    .photo-controls input[type="file"] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+    }
+
+    .photo-controls:has(#photo-files:focus-visible) label[for="photo-files"] {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+    }
+
+    .photo-preview {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .photo-preview img {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+        background: var(--white);
+        border: 3px solid var(--pink-700);
+        border-radius: 0;
+        box-shadow: var(--pixel-shadow-small);
+    }
+
+    #camera-box {
+        width: 100%;
+        margin-top: 6px;
+    }
+
+    /* The video is only a source: the filtered picture is drawn on the canvas */
+    #camera-box video {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .camera-frame {
+        position: relative;
+        max-width: 320px;
+        margin-bottom: 10px;
+    }
+
+    #camera-canvas {
+        display: block;
+        width: 100%;
+        background: var(--pink-50);
+        border: 3px solid var(--pink-700);
+        box-shadow: var(--pixel-shadow-small);
+    }
+
+    /* White flash when a photo is taken */
+    .camera-frame::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--white);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .camera-frame.flash::after {
+        animation: camera-flash 0.35s ease-out;
+    }
+
+    @keyframes camera-flash {
+        from { opacity: 0.9; }
+        to   { opacity: 0; }
+    }
+
+    .filter-label {
+        margin: 0 0 6px;
+        font-weight: bold;
+    }
+
+    .filter-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .filter-list button {
+        padding: 4px 8px;
+        color: var(--pink-700);
+        background: var(--pink-50);
+        border: 2px solid var(--pink-700);
+        box-shadow: none;
+        font-size: 0.85rem;
+    }
+
+    .filter-list button:hover {
+        color: var(--white);
+        background: var(--pink-500);
+        transform: none;
+    }
+
+    .filter-list button[aria-pressed="true"] {
+        color: var(--white);
+        background: var(--pink-700);
+        box-shadow: var(--pixel-shadow-small);
+    }
+
+    .camera-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .camera-frame.flash::after {
+            animation: none;
+        }
+    }
+
+    /* Spotify */
+    #spotify-message {
+        margin: 8px 0 0;
+        font-weight: bold;
+    }
+
+    #spotify-player {
+        display: block;
+        width: 100%;
+        margin-top: 12px;
+        border: 3px solid var(--pink-700);
+        border-radius: 0;
+        box-shadow: var(--pixel-shadow-small);
+    }
+
+    /* Phones and small screens: one column */
+    @media (max-width: 800px) {
+        .dashboard {
+            grid-template-columns: 1fr;
+            grid-template-areas:
+                "header"
+                "stats"
+                "main"
+                "chart"
+                "sidebar"
+                "feed"
+                "saved";
+        }
+    }
+
+    /* Quotes */
+    #quote-text {
+        margin: 0 0 4px;
+        padding: 12px;
+        color: var(--ink);
+        background: var(--pink-50);
+        border: 2px dashed var(--pink-700);
+        font-family: "Caveat", "Courier New", monospace;
+        font-size: 1.6rem;
+        line-height: 1.4;
+    }
+
+    /* Diary saving */
+    .diary-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    #diary-message {
+        font-weight: bold;
+    }
+
+    .save-hint {
+        margin: 10px 0 0;
+        font-size: 0.85rem;
+    }
+
+    /* Photos on the board can be removed */
+    .photo-item {
+        position: relative;
+    }
+
+    .photo-item .remove-photo {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        line-height: 1;
+        font-size: 18px;
+    }
+
+    /* Saved pages */
+    #no-entries {
+        margin: 0;
+        font-style: italic;
+    }
+
+    #entry-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    #entry-list > li {
+        margin: 12px 0;
+        background: var(--pink-50);
+        border: 2px solid var(--pink-700);
+        box-shadow: var(--pixel-shadow-small);
+    }
+
+    #entry-list summary {
+        padding: 10px 12px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    #entry-list summary:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    .entry-date {
+        font-weight: normal;
+        font-size: 0.9rem;
+    }
+
+    .entry-body {
+        padding: 4px 12px 12px;
+        border-top: 2px dashed var(--pink-700);
+    }
+
+    .entry-hello {
+        margin: 10px 0;
+        font-weight: bold;
+    }
+
+    .entry-text {
+        margin: 10px 0 14px;
+        white-space: pre-wrap;
+        line-height: 1.5;
+    }
+
+    .entry-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        align-items: start;
+        gap: 14px;
+        margin-bottom: 14px;
+    }
+
+    .entry-section {
+        padding: 10px;
+        background: var(--pink-100);
+        border: 2px solid var(--pink-300);
+    }
+
+    .entry-section h5 {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+        color: var(--pink-700);
+    }
+
+    .entry-quote {
+        margin: 0;
+        font-family: "Caveat", "Courier New", monospace;
+        font-size: 1.4rem;
+        line-height: 1.3;
+    }
+
+    .entry-todos {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        line-height: 1.7;
+    }
+
+    .entry-todos .done {
+        color: #7d5a6c;
+        text-decoration: line-through;
+    }
+
+    .entry-section .photo-preview {
+        margin-top: 0;
+    }
+
+    .entry-section .photo-preview img {
+        width: 80px;
+        height: 80px;
+    }
+
+    .entry-player {
+        display: block;
+        width: 100%;
+        border: 2px solid var(--pink-700);
+    }
+
+    .entry-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <a class="back-link" href="sakuraa.html">&larr; Home</a>
+    <span class="logged-in-as">Logged in as <strong id="current-user"></strong></span>
+    <button type="button" id="log-out">Log out</button>
+</div>
+
+<div class="dashboard">
+    <div class="widget w-header">
+        <h3>Hello,</h3>
+        <label for="user-name">Your name:</label>
+        <input type="text" id="user-name" placeholder="Type your name">
+    </div>
+
+    <div class="widget w-stats">
+    <h3>Read a Quote</h3>
+    <blockquote id="quote-text"></blockquote>
+    <button type="button" id="next-quote">Next quote</button>
+</div>
+
+
+    <div class="widget w-sidebar">
+        <h3>Photodump</h3>
+
+        <div class="photo-controls">
+            <label class="photo-button" for="photo-files">Choose photos</label>
+            <input type="file" id="photo-files" accept="image/*" multiple>
+
+            <button type="button" class="photo-button" id="open-camera">Take Photos</button>
+
+<div id="camera-box" hidden>
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div class="camera-frame" id="camera-frame">
+        <canvas id="camera-canvas" aria-label="Camera preview"></canvas>
+    </div>
+
+    <p class="filter-label" id="filter-label">Filters:</p>
+    <div class="filter-list" id="filter-list" role="group" aria-labelledby="filter-label"></div>
+
+    <div class="camera-buttons">
+        <button type="button" class="photo-button" id="capture-photo">Capture photo</button>
+        <button type="button" class="photo-button" id="close-camera">Close camera</button>
+    </div>
+</div>
+
+        </div>
+
+        <div id="photo-preview" class="photo-preview"></div>
+    </div>
+
+    <div class="widget w-main">
+        <h3>Add some Music to your Board</h3>
+            <form id="spotify-form">
+        <label for="spotify-link">Paste a Spotify link:</label>
+        <input
+            type="url"
+            id="spotify-link"
+            placeholder="https://open.spotify.com/track/..."
+            required
+        >
+        <button type="submit">Load</button>
+    </form>
+
+    <p id="spotify-message" aria-live="polite"></p>
+
+    <iframe
+        id="spotify-player"
+        title="Spotify player"
+        width="100%"
+        height="152"
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy">
+    </iframe>
+
+    </div>
+
+    <div class="widget w-chart">
+        <h3>Little Wins: Your To-Do list</h3>
+
+        <form id="todo-form">
+            <input
+                type="text"
+                id="todo-input"
+                placeholder="Add a task"
+                autocomplete="off"
+                required
+            >
+            <button type="submit">Add</button>
+        </form>
+
+        <ul id="todo-list"></ul>
+    </div>
+
+    <div class="widget w-feed">
+    <h3>Your Diary Entry</h3>
+
+    <label for="diary-title">Title:</label>
+    <input id="diary-title" type="text" placeholder="Entry title (optional)">
+    <label for="diary-entry" style="margin-top: 12px;">Entry:</label>
+    <textarea id="diary-entry" rows="8" placeholder="Write about your day..."></textarea>
+
+    <div class="diary-actions">
+        <button type="button" id="save-entry">Save page</button>
+        <button type="button" id="new-entry">New page</button>
+        <span id="diary-message" aria-live="polite"></span>
+    </div>
+    <p class="save-hint">Saves the whole board: your entry, quote, to-dos, photos and music.</p>
+    </div>
+
+    <div class="widget w-saved">
+    <h3>Your Saved Pages</h3>
+    <p id="no-entries">No saved pages yet.</p>
+    <ul id="entry-list"></ul>
+    </div>
+</div>
+
+<script>
+// ---------- To-do list ----------
+const todoForm = document.querySelector("#todo-form");
+const todoInput = document.querySelector("#todo-input");
+const todoList = document.querySelector("#todo-list");
+
+function addTask(taskText, done = false) {
+    const item = document.createElement("li");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = done;
+
+    const text = document.createElement("span");
+    text.textContent = taskText;
+
+    const label = document.createElement("label");
+    label.append(checkbox, text);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "×";
+    deleteButton.className = "delete-task";
+    deleteButton.setAttribute("aria-label", `Delete task: ${taskText}`);
+    deleteButton.addEventListener("click", () => item.remove());
+
+    item.append(label, deleteButton);
+    todoList.appendChild(item);
+}
+
+function getTasks() {
+    return [...todoList.querySelectorAll("li")].map(item => ({
+        text: item.querySelector("span").textContent,
+        done: item.querySelector("input").checked
+    }));
+}
+
+todoForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const taskText = todoInput.value.trim();
+    if (!taskText) return;
+    addTask(taskText);
+    todoInput.value = "";
+    todoInput.focus();
+});
+
+// ---------- Photodump ----------
+const photoPreview = document.querySelector("#photo-preview");
+const photoFiles = document.querySelector("#photo-files");
+const cameraBox = document.querySelector("#camera-box");
+const cameraVideo = document.querySelector("#camera-video");
+
+let cameraStream = null;
+// Photos on the board right now: [{ blob, name }]
+let currentPhotos = [];
+let previewUrls = [];
+
+function renderPhotos() {
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
+    photoPreview.replaceChildren();
+
+    currentPhotos.forEach((photo, index) => {
+        const url = URL.createObjectURL(photo.blob);
+        previewUrls.push(url);
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "photo-item";
+
+        const image = document.createElement("img");
+        image.src = url;
+        image.alt = photo.name;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-photo";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `Remove photo: ${photo.name}`);
+        removeButton.addEventListener("click", function () {
+            currentPhotos.splice(index, 1);
+            renderPhotos();
+        });
+
+        wrapper.append(image, removeButton);
+        photoPreview.appendChild(wrapper);
+    });
+}
+
+// Photos selected from files
+photoFiles.addEventListener("change", function () {
+    for (const file of photoFiles.files) {
+        if (file.type.startsWith("image/")) {
+            currentPhotos.push({ blob: file, name: file.name });
+        }
+    }
+    photoFiles.value = "";
+    renderPhotos();
+});
+
+// ---------- Camera filters ----------
+// Every filter only uses canvas blend modes and drawing, so it looks the same
+// in the live preview, in the saved photo, and in every browser.
+const cameraCanvas = document.querySelector("#camera-canvas");
+const cameraCtx = cameraCanvas.getContext("2d");
+const cameraFrame = document.querySelector("#camera-frame");
+const filterList = document.querySelector("#filter-list");
+
+let cameraLoop = null;
+let currentFilter = "normal";
+
+// Little pixel-art shapes: "X" is a filled pixel
+const PIXEL_HEART = [
+    ".XX.XX.",
+    "XXXXXXX",
+    "XXXXXXX",
+    ".XXXXX.",
+    "..XXX..",
+    "...X..."
+];
+const PIXEL_SPARKLE = [
+    "..X..",
+    "..X..",
+    "XXXXX",
+    "..X..",
+    "..X.."
+];
+
+function drawPixelShape(ctx, shape, x, y, pixel, color) {
+    ctx.fillStyle = color;
+    shape.forEach((row, rowIndex) => {
+        [...row].forEach((cell, colIndex) => {
+            if (cell === "X") {
+                ctx.fillRect(x + colIndex * pixel, y + rowIndex * pixel, pixel, pixel);
+            }
+        });
+    });
+}
+
+// Washes the picture with a colour using a blend mode
+function tint(ctx, w, h, color, mode, alpha = 1) {
+    ctx.save();
+    ctx.globalCompositeOperation = mode;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+}
+
+function grayscale(ctx, w, h) {
+    tint(ctx, w, h, "#808080", "saturation");
+}
+
+// Soft glow around the edges
+function glowEdges(ctx, w, h, color) {
+    const glow = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35,
+        w / 2, h / 2, Math.max(w, h) * 0.75);
+    glow.addColorStop(0, "rgba(255, 255, 255, 0)");
+    glow.addColorStop(1, color);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+}
+
+const filters = {
+    normal: {
+        label: "Normal",
+        draw() {}
+    },
+    blush: {
+        label: "Pink blush",
+        draw(ctx, w, h) {
+            tint(ctx, w, h, "#ff8fc0", "soft-light", 0.7);
+            tint(ctx, w, h, "#ffd9e9", "screen", 0.18);
+        }
+    },
+    dreamy: {
+        label: "Dreamy",
+        draw(ctx, w, h) {
+            tint(ctx, w, h, "#c8b9f2", "screen", 0.3);
+            tint(ctx, w, h, "#ffb3d9", "soft-light", 0.5);
+            glowEdges(ctx, w, h, "rgba(255, 240, 247, 0.85)");
+        }
+    },
+    vintage: {
+        label: "Vintage",
+        draw(ctx, w, h) {
+            grayscale(ctx, w, h);
+            tint(ctx, w, h, "#c98b6b", "color", 0.55);
+            tint(ctx, w, h, "#fff0dc", "screen", 0.15);
+            glowEdges(ctx, w, h, "rgba(90, 40, 30, 0.45)");
+        }
+    },
+    mono: {
+        label: "B&W",
+        draw(ctx, w, h) {
+            grayscale(ctx, w, h);
+            tint(ctx, w, h, "#ffffff", "soft-light", 0.25);
+        }
+    },
+    pixel: {
+        label: "Pixel",
+        draw(ctx, w, h) {
+            // Shrink the picture, then blow it up without smoothing
+            const block = Math.max(6, Math.round(w / 48));
+            const small = document.createElement("canvas");
+            small.width = Math.ceil(w / block);
+            small.height = Math.ceil(h / block);
+            small.getContext("2d").drawImage(ctx.canvas, 0, 0, small.width, small.height);
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(small, 0, 0, small.width * block, small.height * block);
+            ctx.restore();
+            tint(ctx, w, h, "#ff8fc0", "soft-light", 0.4);
+        }
+    },
+    hearts: {
+        label: "Hearts",
+        draw(ctx, w, h) {
+            tint(ctx, w, h, "#ff8fc0", "soft-light", 0.45);
+            const p = Math.max(3, Math.round(w / 110));
+            const spots = [
+                [0.05, 0.06, "#e85b98"], [0.82, 0.08, "#ffffff"],
+                [0.88, 0.62, "#e85b98"], [0.06, 0.74, "#ffffff"],
+                [0.7, 0.84, "#ffd9e9"]
+            ];
+            for (const [x, y, color] of spots) {
+                drawPixelShape(ctx, PIXEL_HEART, x * w, y * h, p, color);
+            }
+            drawPixelShape(ctx, PIXEL_SPARKLE, 0.22 * w, 0.1 * h, p, "#ffffff");
+            drawPixelShape(ctx, PIXEL_SPARKLE, 0.66 * w, 0.2 * h, p, "#fff0f7");
+            drawPixelShape(ctx, PIXEL_SPARKLE, 0.3 * w, 0.86 * h, p, "#ffffff");
+        }
+    },
+    frame: {
+        label: "Pixel frame",
+        draw(ctx, w, h) {
+            tint(ctx, w, h, "#ffd9e9", "screen", 0.12);
+            const p = Math.max(3, Math.round(w / 110));
+            const border = p * 6;
+            ctx.fillStyle = "#f59ac0";
+            ctx.fillRect(0, 0, w, border);
+            ctx.fillRect(0, h - border, w, border);
+            ctx.fillRect(0, 0, border, h);
+            ctx.fillRect(w - border, 0, border, h);
+            ctx.strokeStyle = "#d63d7d";
+            ctx.lineWidth = p;
+            ctx.strokeRect(border + p / 2, border + p / 2, w - 2 * border - p, h - 2 * border - p);
+            // Hearts in the corners of the frame
+            const heartWidth = 7 * p;
+            const top = (border - 6 * p) / 2 + p / 2;
+            drawPixelShape(ctx, PIXEL_HEART, p, top, p, "#ffffff");
+            drawPixelShape(ctx, PIXEL_HEART, w - heartWidth - p, top, p, "#ffffff");
+            drawPixelShape(ctx, PIXEL_HEART, p, h - border + top, p, "#ffffff");
+            drawPixelShape(ctx, PIXEL_HEART, w - heartWidth - p, h - border + top, p, "#ffffff");
+        }
+    }
+};
+
+// One button per filter
+for (const [key, filter] of Object.entries(filters)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = filter.label;
+    button.setAttribute("aria-pressed", String(key === currentFilter));
+    button.addEventListener("click", function () {
+        currentFilter = key;
+        for (const other of filterList.children) {
+            other.setAttribute("aria-pressed", String(other === button));
+        }
+    });
+    filterList.appendChild(button);
+}
+
+// Draws one camera frame, mirrored like a selfie, with the chosen filter
+function drawCameraFrame() {
+    const w = cameraVideo.videoWidth;
+    const h = cameraVideo.videoHeight;
+    if (w && h) {
+        if (cameraCanvas.width !== w || cameraCanvas.height !== h) {
+            cameraCanvas.width = w;
+            cameraCanvas.height = h;
+        }
+        cameraCtx.save();
+        cameraCtx.translate(w, 0);
+        cameraCtx.scale(-1, 1);
+        cameraCtx.drawImage(cameraVideo, 0, 0, w, h);
+        cameraCtx.restore();
+        filters[currentFilter].draw(cameraCtx, w, h);
+    }
+    cameraLoop = requestAnimationFrame(drawCameraFrame);
+}
+
+// Open webcam
+document.querySelector("#open-camera").addEventListener("click", async function () {
+    if (cameraStream) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+        alert("Camera access requires a supported browser and a secure page (HTTPS or localhost).");
+        return;
+    }
+
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+        cameraVideo.srcObject = cameraStream;
+        cameraBox.hidden = false;
+        await cameraVideo.play();
+        cancelAnimationFrame(cameraLoop);
+        drawCameraFrame();
+    } catch (error) {
+        console.error("Webcam error:", error);
+        alert(`Could not open the webcam (${error.name}). Check camera permission and whether another app is using it.`);
+    }
+});
+
+// Capture a webcam photo, with the filter
+document.querySelector("#capture-photo").addEventListener("click", function () {
+    if (!cameraVideo.videoWidth || !cameraCanvas.width) {
+        alert("The camera is still starting. Try again in a moment.");
+        return;
+    }
+
+    // The preview canvas already holds the filtered picture
+    const label = filters[currentFilter].label;
+    cameraCanvas.toBlob(function (blob) {
+        const name = currentFilter === "normal"
+            ? "Photo taken with webcam"
+            : `Photo taken with webcam (${label} filter)`;
+        currentPhotos.push({ blob, name });
+        renderPhotos();
+    }, "image/jpeg", 0.9);
+
+    cameraFrame.classList.remove("flash");
+    void cameraFrame.offsetWidth; // restart the flash animation
+    cameraFrame.classList.add("flash");
+});
+
+// Close webcam and release the camera
+function stopCamera() {
+    cancelAnimationFrame(cameraLoop);
+    cameraLoop = null;
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+    cameraVideo.srcObject = null;
+    cameraBox.hidden = true;
+}
+
+document.querySelector("#close-camera").addEventListener("click", stopCamera);
+// Also stop the webcam if the page is closed or refreshed
+window.addEventListener("beforeunload", stopCamera);
+
+// ---------- Spotify player ----------
+const spotifyForm = document.querySelector("#spotify-form");
+const spotifyLink = document.querySelector("#spotify-link");
+const spotifyPlayer = document.querySelector("#spotify-player");
+const spotifyMessage = document.querySelector("#spotify-message");
+
+// The Spotify link currently loaded on the board ("" when none)
+let currentSpotify = "";
+
+// Turns an open.spotify.com link into { src, height } for the embed player
+function spotifyEmbed(link) {
+    const url = new URL(link);
+
+    if (url.hostname !== "open.spotify.com") {
+        throw new Error("Please paste a link from open.spotify.com.");
+    }
+
+    const [type, id] = url.pathname.split("/").filter(Boolean);
+
+    if (!["track", "album", "playlist"].includes(type) || !id) {
+        throw new Error("Use a Spotify track, album, or playlist link.");
+    }
+
+    return {
+        src: `https://open.spotify.com/embed/${type}/${encodeURIComponent(id)}`,
+        // Albums and playlists need a taller player to show their tracks.
+        height: type === "track" ? "152" : "352"
+    };
+}
+
+function loadSpotify(link) {
+    const embed = spotifyEmbed(link);
+    spotifyPlayer.src = embed.src;
+    spotifyPlayer.height = embed.height;
+    spotifyLink.value = link;
+    spotifyMessage.textContent = "";
+    currentSpotify = link;
+}
+
+function clearSpotify() {
+    spotifyPlayer.removeAttribute("src");
+    spotifyLink.value = "";
+    spotifyMessage.textContent = "";
+    currentSpotify = "";
+}
+
+spotifyForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    try {
+        loadSpotify(spotifyLink.value.trim());
+    } catch (error) {
+        spotifyPlayer.removeAttribute("src");
+        currentSpotify = "";
+        spotifyMessage.textContent =
+            error.message || "That doesn't look like a valid Spotify link.";
+    }
+});
+
+// ---------- Quotes ----------
+const quotes = [
+    "she's full of whimsy, love and magic<3",
+    "kinda chic to live a life full of pink",
+    "delusional optimism is the only way out",
+    "dont let them dim your whimsy twin!!",
+    "la vie est belle<3",
+    "𐙚 lascia che sia 𐙚"
+];
+
+let quoteIndex = 0;
+
+const quoteText = document.querySelector("#quote-text");
+const nextQuoteButton = document.querySelector("#next-quote");
+
+function showNextQuote() {
+    quoteText.textContent = quotes[quoteIndex];
+    quoteIndex = (quoteIndex + 1) % quotes.length;
+}
+
+function showQuote(text) {
+    quoteText.textContent = text;
+    const index = quotes.indexOf(text);
+    if (index !== -1) quoteIndex = (index + 1) % quotes.length;
+}
+
+nextQuoteButton.addEventListener("click", showNextQuote);
+
+// Show the first quote when the page loads
+showNextQuote();
+
+// ---------- Saved pages (stored in this browser with IndexedDB) ----------
+// IndexedDB is used instead of localStorage because it can hold photos.
+const userName = document.querySelector("#user-name");
+const diaryTitle = document.querySelector("#diary-title");
+const diaryEntry = document.querySelector("#diary-entry");
+const diaryMessage = document.querySelector("#diary-message");
+const entryList = document.querySelector("#entry-list");
+const noEntries = document.querySelector("#no-entries");
+const saveEntryButton = document.querySelector("#save-entry");
+
+let editingId = null;
+let entryUrls = [];
+
+const dbReady = new Promise(function (resolve, reject) {
+    const request = indexedDB.open("pink-diary", 1);
+    request.onupgradeneeded = () =>
+        request.result.createObjectStore("entries", { keyPath: "id" });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+});
+
+async function withStore(mode, action) {
+    const db = await dbReady;
+    return new Promise(function (resolve, reject) {
+        const transaction = db.transaction("entries", mode);
+        const request = action(transaction.objectStore("entries"));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onerror = () => reject(transaction.error);
+        transaction.onabort = () => reject(transaction.error);
+    });
+}
+
+async function getEntries() {
+    const entries = await withStore("readonly", store => store.getAll());
+    // Only show the pages that belong to the logged-in email
+    return entries
+        .filter(entry => entry.owner === currentUser)
+        .sort((a, b) => b.created - a.created);
+}
+
+const putEntry = entry => withStore("readwrite", store => store.put(entry));
+const getEntry = id => withStore("readonly", store => store.get(id));
+const deleteEntry = id => withStore("readwrite", store => store.delete(id));
+
+// Move entries saved by the earlier text-only version into IndexedDB
+async function migrateOldEntries() {
+    const old = localStorage.getItem("diary-entries");
+    if (!old) return;
+    try {
+        for (const entry of JSON.parse(old)) {
+            await putEntry({
+                name: "", quote: "", todos: [], photos: [], spotify: "",
+                ...entry
+            });
+        }
+        localStorage.removeItem("diary-entries");
+    } catch (error) {
+        console.error("Could not move old entries:", error);
+    }
+}
+
+// Pages saved before logins existed go to the first person who logs in
+async function claimUnownedEntries() {
+    const all = await withStore("readonly", store => store.getAll());
+    for (const entry of all) {
+        if (!entry.owner) await putEntry({ ...entry, owner: currentUser });
+    }
+}
+
+function formatDate(time) {
+    return new Date(time).toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short"
+    });
+}
+
+function showMessage(text) {
+    diaryMessage.textContent = text;
+    clearTimeout(showMessage.timer);
+    showMessage.timer = setTimeout(() => (diaryMessage.textContent = ""), 3000);
+}
+
+// Everything on the board right now
+function captureBoard() {
+    return {
+        name: userName.value.trim(),
+        title: diaryTitle.value.trim(),
+        text: diaryEntry.value.trim(),
+        quote: quoteText.textContent,
+        todos: getTasks(),
+        photos: currentPhotos.map(photo => ({ blob: photo.blob, name: photo.name })),
+        spotify: currentSpotify
+    };
+}
+
+function boardIsEmpty(board) {
+    return !board.title && !board.text && !board.todos.length &&
+        !board.photos.length && !board.spotify;
+}
+
+// Put a saved entry back on the board
+function loadBoard(entry) {
+    if (entry.name) userName.value = entry.name;
+    diaryTitle.value = entry.title || "";
+    diaryEntry.value = entry.text || "";
+    if (entry.quote) showQuote(entry.quote);
+
+    todoList.replaceChildren();
+    (entry.todos || []).forEach(task => addTask(task.text, task.done));
+
+    currentPhotos = (entry.photos || []).map(photo => ({ ...photo }));
+    renderPhotos();
+
+    if (entry.spotify) {
+        try {
+            loadSpotify(entry.spotify);
+        } catch {
+            clearSpotify();
+        }
+    } else {
+        clearSpotify();
+    }
+}
+
+// Start a fresh page (your name stays)
+function clearBoard() {
+    editingId = null;
+    diaryTitle.value = "";
+    diaryEntry.value = "";
+    todoList.replaceChildren();
+    currentPhotos = [];
+    renderPhotos();
+    clearSpotify();
+    saveEntryButton.textContent = "Save page";
+}
+
+function makeSection(heading) {
+    const section = document.createElement("div");
+    section.className = "entry-section";
+    const title = document.createElement("h5");
+    title.textContent = heading;
+    section.appendChild(title);
+    return section;
+}
+
+function renderEntryBody(entry, details) {
+    const body = document.createElement("div");
+    body.className = "entry-body";
+
+    if (entry.name) {
+        const hello = document.createElement("p");
+        hello.className = "entry-hello";
+        hello.textContent = `Hello, ${entry.name}`;
+        body.appendChild(hello);
+    }
+
+    if (entry.text) {
+        const text = document.createElement("p");
+        text.className = "entry-text";
+        text.textContent = entry.text;
+        body.appendChild(text);
+    }
+
+    const grid = document.createElement("div");
+    grid.className = "entry-grid";
+
+    if (entry.quote) {
+        const section = makeSection("Quote");
+        const quote = document.createElement("blockquote");
+        quote.className = "entry-quote";
+        quote.textContent = entry.quote;
+        section.appendChild(quote);
+        grid.appendChild(section);
+    }
+
+    if (entry.todos?.length) {
+        const section = makeSection("Little Wins");
+        const tasks = document.createElement("ul");
+        tasks.className = "entry-todos";
+        for (const task of entry.todos) {
+            const item = document.createElement("li");
+            item.textContent = `${task.done ? "☑" : "☐"} ${task.text}`;
+            if (task.done) item.className = "done";
+            tasks.appendChild(item);
+        }
+        section.appendChild(tasks);
+        grid.appendChild(section);
+    }
+
+    if (entry.photos?.length) {
+        const section = makeSection("Photodump");
+        const photos = document.createElement("div");
+        photos.className = "photo-preview";
+        for (const photo of entry.photos) {
+            const url = URL.createObjectURL(photo.blob);
+            entryUrls.push(url);
+            const image = document.createElement("img");
+            image.src = url;
+            image.alt = photo.name;
+            photos.appendChild(image);
+        }
+        section.appendChild(photos);
+        grid.appendChild(section);
+    }
+
+    if (entry.spotify) {
+        const section = makeSection("Music");
+        try {
+            const embed = spotifyEmbed(entry.spotify);
+            const player = document.createElement("iframe");
+            player.className = "entry-player";
+            player.title = "Saved Spotify player";
+            player.width = "100%";
+            player.height = embed.height;
+            player.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+            section.appendChild(player);
+            // Only load the player when the entry is opened
+            details.addEventListener("toggle", function () {
+                if (details.open && !player.src) player.src = embed.src;
+            });
+        } catch {
+            section.append(entry.spotify);
+        }
+        grid.appendChild(section);
+    }
+
+    if (grid.children.length) body.appendChild(grid);
+
+    const buttons = document.createElement("div");
+    buttons.className = "entry-buttons";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "Open on board";
+    editButton.addEventListener("click", function () {
+        editingId = entry.id;
+        loadBoard(entry);
+        saveEntryButton.textContent = "Update page";
+        showMessage("Editing a saved page. Click Update page to save changes.");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", async function () {
+        if (!confirm(`Delete "${entry.title || "Untitled page"}"?`)) return;
+        await deleteEntry(entry.id);
+        if (editingId === entry.id) clearBoard();
+        await renderEntries();
+        showMessage("Page deleted.");
+    });
+
+    buttons.append(editButton, deleteButton);
+    body.appendChild(buttons);
+    return body;
+}
+
+async function renderEntries() {
+    const entries = await getEntries();
+
+    entryUrls.forEach(url => URL.revokeObjectURL(url));
+    entryUrls = [];
+    entryList.replaceChildren();
+    noEntries.hidden = entries.length > 0;
+
+    for (const entry of entries) {
+        const item = document.createElement("li");
+        const details = document.createElement("details");
+
+        const summary = document.createElement("summary");
+        const title = document.createElement("span");
+        title.textContent = entry.title || "Untitled page";
+        const date = document.createElement("span");
+        date.className = "entry-date";
+        const extras = [
+            entry.photos?.length ? `${entry.photos.length} photo${entry.photos.length > 1 ? "s" : ""}` : "",
+            entry.todos?.length ? `${entry.todos.length} task${entry.todos.length > 1 ? "s" : ""}` : "",
+            entry.spotify ? "music" : ""
+        ].filter(Boolean).join(", ");
+        date.textContent = ` · ${formatDate(entry.created)}` +
+            (entry.updated ? " (edited)" : "") +
+            (extras ? ` · ${extras}` : "");
+        summary.append(title, date);
+
+        details.append(summary, renderEntryBody(entry, details));
+        item.appendChild(details);
+        entryList.appendChild(item);
+    }
+}
+
+saveEntryButton.addEventListener("click", async function () {
+    const board = captureBoard();
+
+    if (boardIsEmpty(board)) {
+        showMessage("Add something to your page first!");
+        diaryEntry.focus();
+        return;
+    }
+
+    const found = editingId ? await getEntry(editingId) : null;
+    const existing = found?.owner === currentUser ? found : null;
+    const entry = existing
+        ? { ...existing, ...board, updated: Date.now() }
+        : { id: Date.now(), created: Date.now(), owner: currentUser, ...board };
+
+    try {
+        await putEntry(entry);
+    } catch (error) {
+        console.error("Save error:", error);
+        showMessage("Could not save: the browser is out of storage space.");
+        return;
+    }
+
+    clearBoard();
+    await renderEntries();
+    showMessage(existing ? "Page updated <3" : "Page saved <3");
+});
+
+document.querySelector("#new-entry").addEventListener("click", clearBoard);
+
+// Who is logged in, and logging out
+document.querySelector("#current-user").textContent = currentUser;
+document.querySelector("#log-out").addEventListener("click", function () {
+    localStorage.removeItem("diary-current-user");
+    location.href = "sakuraa.html";
+});
+
+// Remember each person's display name between visits
+const nameKey = `diary-name:${currentUser}`;
+userName.value = localStorage.getItem(nameKey) || "";
+userName.addEventListener("input", () =>
+    localStorage.setItem(nameKey, userName.value));
+
+(currentUser ? migrateOldEntries() : Promise.reject(new Error("Not logged in")))
+    .then(claimUnownedEntries)
+    .then(renderEntries)
+    .catch(function (error) {
+        console.error("Storage error:", error);
+        noEntries.textContent = "Saved pages aren't available in this browser.";
+    });
+</script>
+</body>
+</html>
