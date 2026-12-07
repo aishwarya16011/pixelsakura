@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<!-- PIXEL THEME MOODBOARD SITE-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>pixelsakura</title>
+    <style>
+       :root {
+  --paper: #f6a7d6;
+  --white: #ffffff;
+  --pink-50: #fff0f7;
+  --pink-100: #ffd9e9;
+  --pink-300: #f59ac0;
+  --pink-500: #e85b98;
+  --pink-700: #b83d70;
+  --lavender: #c8b9f2;
+  --ink: #6d3150;
+  --pixel-shadow: 4px 4px 0 var(--pink-700);
+  --pixel-shadow-small: 2px 2px 0 var(--pink-700);
+  --pixel-border: 3px solid var(--pink-700);
+}
+
+      * {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: "Courier New", monospace;
+  background:
+    linear-gradient(135deg, rgba(250, 246, 248, 0.7) 1px, transparent 1px),
+    var(--paper);
+  background-size: 8px 8px;
+}
+
+h1 {
+  width: fit-content;
+  margin: 0 auto 28px;
+  padding: 12px 18px;
+  color: var(--white);
+  background: var(--pink-500);
+  border: var(--pixel-border);
+  box-shadow: var(--pixel-shadow);
+  text-align: center;
+  letter-spacing: 2px;
+}
+
+h2,
+h3 {
+  color: var(--pink-700);
+}
+
+.poem1 {
+  margin: 24px 0;
+  padding: 18px;
+  color: var(--ink);
+  background: var(--pink-100);
+  border: var(--pixel-border);
+  border-radius: 2px;
+  box-shadow: var(--pixel-shadow);
+}
+
+button {
+  padding: 10px 14px;
+  color: var(--white);
+  background: var(--pink-500);
+  border: var(--pixel-border);
+  box-shadow: var(--pixel-shadow-small);
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--pink-700);
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+a {
+  display: inline-block;
+  margin: 4px;
+  padding: 6px 9px;
+  color: var(--pink-700);
+  background: var(--pink-100);
+  border: 2px solid var(--pink-700);
+  text-decoration: none;
+  box-shadow: var(--pixel-shadow-small);
+}
+
+a:hover {
+  color: var(--white);
+  background: var(--pink-500);
+}
+
+/* Login card: a little pixel window */
+.login-card {
+  max-width: 420px;
+  margin: 24px 0;
+  background: var(--pink-100);
+  border: var(--pixel-border);
+  box-shadow: var(--pixel-shadow);
+}
+
+.login-card h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--white);
+  background: var(--pink-500);
+  border-bottom: var(--pixel-border);
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+}
+
+/* Three little pixel squares, like the journal widgets */
+.login-card h2::after {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-right: 28px;
+  background: var(--pink-100);
+  box-shadow: 14px 0 0 var(--pink-100), 28px 0 0 var(--pink-100);
+}
+
+.login-body {
+  padding: 16px;
+}
+
+.login-body p {
+  margin: 0 0 12px;
+}
+
+.login-body label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: bold;
+}
+
+.login-body input {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--pink-50);
+  border: 2px solid var(--pink-700);
+  border-radius: 0;
+  font: inherit;
+}
+
+.login-body input::placeholder {
+  color: #8a5470;
+}
+
+.login-body input:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.login-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.login-note {
+  margin: 12px 0 0 !important;
+  font-size: 0.85rem;
+}
+
+
+    </style>
+  </head>
+  <body>
+      <h1>pixelsakura</h1>
+
+    <p id = 'greeting'></p>
+    <button onclick="changeSky()">Change the sky</button><br>
+    Your pixel moodboard!
+    <p>A quiet space, just you and your thoughts.
+    </p>
+    <p>Track your little wins as you experience your whimsy digital journal</p>
+    <p><a href=#poem>Read a free verse:</a></p>
+    <p><a href=#things>What is this website for?</a></p>
+    <h2 id="things">Things you can do here:</h2>
+         <ul>
+          <li>Read a feel good quote for positivity</li>
+          <li>Create a cute display name</li>
+          <li>Track your wins in a productivity tracker</li>
+          <li>Add a song widget according to your mood</li>
+          <li>Get your own vent out space</li>
+          <li>Create a photodump</li>
+         </ul>
+    <div class="login-card" id="login">
+      <h2>Your journal</h2>
+
+      <!-- Shown when nobody is logged in -->
+      <form class="login-body" id="login-form">
+        <p>Log in with your email to see your own entries.</p>
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email" required>
+        <button type="submit">Open my journal</button>
+        <p class="login-note">No password needed. Your entries stay on this device, in this browser.</p>
+      </form>
+
+      <!-- Shown when someone is logged in -->
+      <div class="login-body" id="logged-in" hidden>
+        <p>Welcome back, <strong id="logged-in-email"></strong> &hearts;</p>
+        <div class="login-buttons">
+          <button type="button" id="journalButton">Open journal</button>
+          <button type="button" id="logoutButton">Log out</button>
+        </div>
+      </div>
+    </div>
+
+    <p><strong>Hello!</strong> I'm <em>Aishwarya &hearts;</em>, a 16 year old and this is my first project</p>
+    <details>
+        <summary><strong><em>More about the creator</em></strong></summary>
+        <p><em>Hi&hearts;! I'm a girl who is interested in computers and wants to study in Singapore someday. I'm also a JEE aspirant, whose hobbies are singing and journalling. Hope you like this site! </em></p>
+    </details>
+    <hr>
+    <div class= "poem1">
+    <h3 id="poem">Here is a little free verse for you:</h3>
+    <p>
+     If the rain that touches your skin<br>
+      travelled miles to find you, then so will everything<br>that is meant for you</p>
+    </div>
+    <div class= "poem1">
+      <blockquote>-anonymous</blockquote>
+    </div>
+    <script>
+      var greeting = 'Hi everyone!'
+      document.getElementById('greeting').textContent = greeting
+  let nightMode = false;
+  function changeSky() {
+    if (nightMode === false) {
+      document.body.style.background =
+        "linear-gradient(#ffcdc5, #ff8fab)";
+
+      nightMode = true;
+    } else {
+      document.body.style.background =
+        "linear-gradient(135deg, rgba(250, 246, 248, 0.7) 1px, transparent 1px), var(--paper)";
+
+      document.body.style.backgroundSize = "8px 8px";
+
+      nightMode = false;
+    }
+  }
+  // Login card: email only, remembered in this browser
+  const loginForm = document.getElementById("login-form");
+  const loginEmail = document.getElementById("login-email");
+  const loggedIn = document.getElementById("logged-in");
+
+  function showLoginState() {
+    const user = localStorage.getItem("diary-current-user");
+    loginForm.hidden = Boolean(user);
+    loggedIn.hidden = !user;
+    document.getElementById("logged-in-email").textContent = user || "";
+  }
+
+  loginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    // Same email in any capitals counts as the same person
+    const email = loginEmail.value.trim().toLowerCase();
+    if (!email) return;
+    localStorage.setItem("diary-current-user", email);
+    window.location.href = "journal.html";
+  });
+
+  document.getElementById("journalButton").addEventListener("click", function () {
+    window.location.href = "journal.html";
+  });
+
+  document.getElementById("logoutButton").addEventListener("click", function () {
+    localStorage.removeItem("diary-current-user");
+    loginEmail.value = "";
+    showLoginState();
+  });
+
+  showLoginState();
+    </script>
+  </body>
+</html>
